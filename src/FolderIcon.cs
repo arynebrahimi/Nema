@@ -14,8 +14,8 @@ namespace NemaApp
         static extern void SHChangeNotify(int ev, uint flags, string path, IntPtr other);
         static void Notify(string path)
         {
-            SHChangeNotify(0 x2000, 5, path, IntPtr.Zero);
-            SHChangeNotify(0 x1000, 5, Path.GetDirectoryName(path), IntPtr.Zero);
+            SHChangeNotify(0x2000, 5, path, IntPtr.Zero);
+            SHChangeNotify(0x1000, 5, Path.GetDirectoryName(path), IntPtr.Zero);
         }
 
         static void Write(string file, byte[] bytes)
