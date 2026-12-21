@@ -1,0 +1,36 @@
+name: Windows
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile with the Windows compiler and run offline checks
+        shell: cmd
+        run: call build.cmd
+      - name: Verify the SDK project
+        run: dotnet build Nema.csproj --configuration Release
+      - name: Test the packaged executable and prepare the download
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "$PWD\bin\Nema.exe" -ArgumentList '--test' -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "Smoke tests failed ($($p.ExitCode))" }
+          New-Item -ItemType Directory -Path dist
+          Copy-Item bin\Nema.exe, README.md, README.fa.md, CHANGELOG.md, docs -Destination dist -Recurse
+          (Get-FileHash dist\Nema.exe -Algorithm SHA256).Hash + '  Nema.exe' |
+            Set-Content dist\SHA256SUMS.txt -Encoding ascii
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nema-1.2-Windows
+          path: dist/
+          if-no-files-found: error
